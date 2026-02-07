@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Workstation - 智能工作站</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 40px;
+        }
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+        }
+        .card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #334155;
+            transition: all 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-color: #60a5fa;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .icon.blue { background: rgba(96, 165, 250, 0.2); }
+        .icon.green { background: rgba(74, 222, 128, 0.2); }
+        .icon.purple { background: rgba(192, 132, 252, 0.2); }
+        .icon.orange { background: rgba(251, 146, 60, 0.2); }
+        .card h2 {
+            font-size: 1.25em;
+            color: #f8fafc;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .stat {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+        .stat-label {
+            font-size: 0.875em;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+        .heatmap {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .heat-item {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.875em;
+            font-weight: 500;
+        }
+        .actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875em;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(96, 165, 250, 0.4);
+        }
+        .btn-secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+        .btn-secondary:hover {
+            background: #475569;
+        }
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1e293b;
+            border-top: 1px solid #334155;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        .integration-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .integration-item {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.875em;
+        }
+        .integration-item.connected {
+            border: 1px solid #4ade80;
+        }
+        .integration-item.disconnected {
+            border: 1px solid #f87171;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 IT Workstation</h1>
+            <p style="color: #94a3b8; margin-top: 12px;">智能工作站 · 集成 GitHub · Jira · Confluence · Figma</p>
+        </header>
+
+        <div class="grid">
+            <!-- 工作饱和度监控 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="icon blue">📊</div>
+                    <h2>团队工作饱和度</h2>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value">78%</div>
+                        <div class="stat-label">平均饱和度</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">12</div>
+                        <div class="stat-label">活跃成员</div>
+                    </div>
+                </div>
+                <div class="heatmap">
+                    <div class="heat-item" style="background: #4ade80; color: #064e3b;">张三 45%</div>
+                    <div class="heat-item" style="background: #facc15; color: #713f12;">李四 82%</div>
+                    <div class="heat-item" style="background: #f87171; color: #7f1d1d;">王五 105%</div>
+                    <div class="heat-item" style="background: #60a5fa; color: #1e3a8a;">赵六 65%</div>
+                </div>
+                <div class="actions">
+                    <a href="/workload" class="btn btn-primary">查看详情</a>
+                    <button class="btn btn-secondary" onclick="refreshData()">刷新数据</button>
+                </div>
+            </div>
+
+            <!-- 需求分析 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="icon purple">📋</div>
+                    <h2>需求工作量分析</h2>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value">24</div>
+                        <div class="stat-label">待分析需求</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">8.5</div>
+                        <div class="stat-label">平均故事点</div>
+                    </div>
+                </div>
+                <div style="margin-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.875em; color: #94a3b8;">
+                        <span>Sprint 进度</span>
+                        <span>65%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 65%;"></div>
+                    </div>
+                </div>
+                <div class="actions">
+                    <a href="/analyze" class="btn btn-primary">分析新需求</a>
+                    <a href="/stories" class="btn btn-secondary">查看列表</a>
+                </div>
+            </div>
+
+            <!-- 技术方案设计 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="icon green">🎨</div>
+                    <h2>技术方案设计</h2>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value">6</div>
+                        <div class="stat-label">方案模板</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">12</div>
+                        <div class="stat-label">已完成方案</div>
+                    </div>
+                </div>
+                <div style="margin-top: 16px; padding: 12px; background: #0f172a; border-radius: 8px;">
+                    <div style="font-size: 0.875em; color: #94a3b8;">最近方案</div>
+                    <div style="margin-top: 8px; font-size: 0.9em;">
+                        <div style="padding: 8px 0; border-bottom: 1px solid #334155;">支付系统重构</div>
+                        <div style="padding: 8px 0; border-bottom: 1px solid #334155;">用户中心微服务</div>
+                        <div style="padding: 8px 0;">数据导出功能</div>
+                    </div>
+                </div>
+                <div class="actions">
+                    <a href="/design" class="btn btn-primary">创建新方案</a>
+                    <a href="/templates" class="btn btn-secondary">方案模板</a>
+                </div>
+            </div>
+
+            <!-- 集成状态 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="icon orange">🔗</div>
+                    <h2>工具集成状态</h2>
+                </div>
+                <div class="integration-grid">
+                    <div class="integration-item connected">
+                        <div style="font-size: 1.5em;">🐙</div>
+                        <div style="margin-top: 4px;">GitHub</div>
+                        <div style="font-size: 0.75em; color: #4ade80;">已连接</div>
+                    </div>
+                    <div class="integration-item connected">
+                        <div style="font-size: 1.5em;">📋</div>
+                        <div style="margin-top: 4px;">Jira</div>
+                        <div style="font-size: 0.75em; color: #4ade80;">已连接</div>
+                    </div>
+                    <div class="integration-item connected">
+                        <div style="font-size: 1.5em;">📄</div>
+                        <div style="margin-top: 4px;">Confluence</div>
+                        <div style="font-size: 0.75em; color: #4ade80;">已连接</div>
+                    </div>
+                    <div class="integration-item disconnected">
+                        <div style="font-size: 1.5em;">🎨</div>
+                        <div style="margin-top: 4px;">Figma</div>
+                        <div style="font-size: 0.75em; color: #f87171;">未连接</div>
+                    </div>
+                </div>
+                <div class="actions">
+                    <a href="/settings" class="btn btn-primary">配置</a>
+                    <button class="btn btn-secondary" onclick="syncAll()">全部同步</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-indicator">
+            <div class="status-dot"></div>
+            <span style="font-size: 0.875em;">系统运行正常</span>
+        </div>
+        <div style="font-size: 0.875em; color: #94a3b8;">
+            最后更新: <span id="lastUpdate">刚刚</span>
+        </div>
+    </div>
+
+    <script>
+        function refreshData() {
+            fetch('/api/refresh')
+                .then(() => location.reload());
+        }
+        
+        function syncAll() {
+            fetch('/api/sync', { method: 'POST' })
+                .then(() => alert('同步完成！'));
+        }
+        
+        // 更新时间
+        setInterval(() => {
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('zh-CN');
+        }, 60000);
+    </script>
+</body>
+</html>

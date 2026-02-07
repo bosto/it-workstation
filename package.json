@@ -1,0 +1,40 @@
+{
+  "name": "it-workstation",
+  "version": "1.0.0",
+  "description": "IT从业人员本地工作站，集成GitHub、Jira、Confluence、Figma",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node src/index.js",
+    "dashboard": "node src/web/server.js",
+    "analyze": "node src/analytics/analyzer.js",
+    "design": "node src/core/designer.js",
+    "sync": "node src/core/sync.js",
+    "report": "node src/analytics/reporter.js"
+  },
+  "dependencies": {
+    "@octokit/rest": "^20.0.0",
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "dotenv": "^16.3.0",
+    "ejs": "^3.1.9",
+    "express": "^4.18.0",
+    "figma-js": "^1.4.0",
+    "jira-client": "^8.2.0",
+    "openai": "^4.0.0",
+    "puppeteer": "^21.0.0",
+    "simple-git": "^3.20.0",
+    "sqlite3": "^5.1.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  },
+  "keywords": [
+    "workstation",
+    "github",
+    "jira",
+    "confluence",
+    "figma",
+    "team-management",
+    "analytics"
+  ]
+}

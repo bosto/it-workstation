@@ -1,0 +1,31 @@
+{
+  "github": {
+    "token": "ghp_your_github_token",
+    "org": "your-org-name",
+    "repos": ["repo1", "repo2"]
+  },
+  "jira": {
+    "host": "https://your-domain.atlassian.net",
+    "username": "your-email@example.com",
+    "token": "your-jira-api-token",
+    "project": "PROJ"
+  },
+  "confluence": {
+    "host": "https://your-domain.atlassian.net/wiki",
+    "username": "your-email@example.com",
+    "token": "your-confluence-token",
+    "space": "SPACE"
+  },
+  "figma": {
+    "token": "figd_your_figma_token"
+  },
+  "openai": {
+    "apiKey": "sk-your-openai-key"
+  },
+  "team": {
+    "members": [
+      {"name": "张三", "github": "zhangsan", "jira": "zhangsan@company.com"},
+      {"name": "李四", "github": "lisi", "jira": "lisi@company.com"}
+    ]
+  }
+}
