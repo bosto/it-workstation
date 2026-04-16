@@ -7,9 +7,13 @@ const axios = require('axios');
 
 class JiraModule {
   constructor(config) {
-    this.baseURL = config.host;
-    this.auth = Buffer.from(`${config.username}:${config.token}`).toString('base64');
-    this.project = config.project;
+    this.baseURL = config?.host;
+    this.auth = config?.username && config?.token
+      ? Buffer.from(`${config.username}:${config.token}`).toString('base64')
+      : null;
+    this.project = config?.project;
+    this.team = config?.team || [];
+    this.isConfigured = Boolean(this.baseURL && this.auth);
   }
 
   /**
@@ -20,7 +24,7 @@ class JiraModule {
       this.getAllIssues(),
       this.getActiveSprints()
     ]);
-    
+
     return {
       issues,
       sprints,
@@ -111,7 +115,61 @@ class JiraModule {
     return heatmap;
   }
 
+  async getAllIssues() {
+    if (!this.isConfigured) {
+      return this.getMockIssues();
+    }
+
+    const projectKey = this.project || '';
+    const jql = projectKey ? `project = ${projectKey} ORDER BY updated DESC` : 'ORDER BY updated DESC';
+    return this.searchIssues(jql, 200);
+  }
+
+  async getActiveSprints() {
+    if (!this.isConfigured) {
+      return [];
+    }
+
+    // Jira Agile API requires a board id; return empty if not configured.
+    return [];
+  }
+
+  async getIssuesUpdatedSince(timeRange = '7d') {
+    if (!this.isConfigured) {
+      return this.getMockIssues();
+    }
+
+    const match = timeRange.match(/(\d+)(d|w|m)/);
+    const range = match ? `${match[1]}${match[2]}` : '7d';
+    const projectKey = this.project || '';
+    const jql = projectKey
+      ? `project = ${projectKey} AND updated >= -${range} ORDER BY updated DESC`
+      : `updated >= -${range} ORDER BY updated DESC`;
+
+    return this.searchIssues(jql, 100);
+  }
+
+  async getSprintIssues(sprintId) {
+    if (!this.isConfigured) {
+      return this.getMockIssues();
+    }
+
+    try {
+      const response = await axios.get(
+        `${this.baseURL}/rest/agile/1.0/sprint/${sprintId}/issue`,
+        { headers: { Authorization: `Basic ${this.auth}` } }
+      );
+      return response.data.issues || [];
+    } catch (error) {
+      return [];
+    }
+  }
+
   async searchIssues(jql, maxResults = 100) {
+    if (!this.isConfigured) {
+      return this.getMockIssues();
+    }
+
     const response = await axios.post(
       `${this.baseURL}/rest/api/2/search`,
       { jql, maxResults, fields: ['summary', 'status', 'assignee', 'customfield_10016', 'timespent', 'updated'] },
@@ -128,6 +186,21 @@ class JiraModule {
     const blocked = issues.filter(i => i.fields.status.name === 'Blocked').length;
     const total = issues.length;
     return total > 0 ? Math.round((1 - blocked / total) * 100) : 100;
+  }
+
+  getMockIssues() {
+    const names = this.team.length ? this.team.map(m => m.name) : ['张三', '李四', '王五'];
+    return names.map((name, index) => ({
+      key: `DEMO-${index + 1}`,
+      fields: {
+        summary: `Demo issue ${index + 1}`,
+        status: { name: index % 3 === 0 ? 'Done' : index % 3 === 1 ? 'In Progress' : 'To Do' },
+        assignee: { displayName: name },
+        customfield_10016: 3 + index,
+        timespent: 3600 * (2 + index),
+        updated: new Date().toISOString()
+      }
+    }));
   }
 }
 

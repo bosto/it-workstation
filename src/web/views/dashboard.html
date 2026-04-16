@@ -215,19 +215,16 @@
                 </div>
                 <div class="stats">
                     <div class="stat">
-                        <div class="stat-value">78%</div>
+                        <div class="stat-value" id="avgSaturation">--</div>
                         <div class="stat-label">平均饱和度</div>
                     </div>
                     <div class="stat">
-                        <div class="stat-value">12</div>
+                        <div class="stat-value" id="activeMembers">--</div>
                         <div class="stat-label">活跃成员</div>
                     </div>
                 </div>
-                <div class="heatmap">
-                    <div class="heat-item" style="background: #4ade80; color: #064e3b;">张三 45%</div>
-                    <div class="heat-item" style="background: #facc15; color: #713f12;">李四 82%</div>
-                    <div class="heat-item" style="background: #f87171; color: #7f1d1d;">王五 105%</div>
-                    <div class="heat-item" style="background: #60a5fa; color: #1e3a8a;">赵六 65%</div>
+                <div class="heatmap" id="heatmap">
+                    <div class="heat-item" style="background: #334155; color: #e2e8f0;">加载中...</div>
                 </div>
                 <div class="actions">
                     <a href="/workload" class="btn btn-primary">查看详情</a>
@@ -303,22 +300,22 @@
                     <h2>工具集成状态</h2>
                 </div>
                 <div class="integration-grid">
-                    <div class="integration-item connected">
+                    <div class="integration-item connected" data-integration="github">
                         <div style="font-size: 1.5em;">🐙</div>
                         <div style="margin-top: 4px;">GitHub</div>
                         <div style="font-size: 0.75em; color: #4ade80;">已连接</div>
                     </div>
-                    <div class="integration-item connected">
+                    <div class="integration-item connected" data-integration="jira">
                         <div style="font-size: 1.5em;">📋</div>
                         <div style="margin-top: 4px;">Jira</div>
                         <div style="font-size: 0.75em; color: #4ade80;">已连接</div>
                     </div>
-                    <div class="integration-item connected">
+                    <div class="integration-item connected" data-integration="confluence">
                         <div style="font-size: 1.5em;">📄</div>
                         <div style="margin-top: 4px;">Confluence</div>
                         <div style="font-size: 0.75em; color: #4ade80;">已连接</div>
                     </div>
-                    <div class="integration-item disconnected">
+                    <div class="integration-item disconnected" data-integration="figma">
                         <div style="font-size: 1.5em;">🎨</div>
                         <div style="margin-top: 4px;">Figma</div>
                         <div style="font-size: 0.75em; color: #f87171;">未连接</div>
@@ -352,6 +349,78 @@
             fetch('/api/sync', { method: 'POST' })
                 .then(() => alert('同步完成！'));
         }
+
+        function renderHeatmap(team) {
+            const heatmap = document.getElementById('heatmap');
+            if (!team || team.length === 0) {
+                heatmap.innerHTML = '<div class="heat-item" style="background: #334155; color: #e2e8f0;">暂无数据</div>';
+                return;
+            }
+
+            const items = team.map(member => {
+                const saturation = member.saturation || 0;
+                let bg = '#4ade80';
+                let color = '#064e3b';
+                if (saturation >= 100) { bg = '#f87171'; color = '#7f1d1d'; }
+                else if (saturation >= 80) { bg = '#facc15'; color = '#713f12'; }
+                else if (saturation >= 60) { bg = '#60a5fa'; color = '#1e3a8a'; }
+                return `<div class="heat-item" style="background: ${bg}; color: ${color};">${member.name} ${saturation}%</div>`;
+            });
+            heatmap.innerHTML = items.join('');
+        }
+
+        function updateIntegrations(integrations) {
+            const mapping = {
+                github: 'GitHub',
+                jira: 'Jira',
+                confluence: 'Confluence',
+                figma: 'Figma'
+            };
+
+            Object.keys(mapping).forEach(key => {
+                const item = document.querySelector(`[data-integration="${key}"]`);
+                if (!item) return;
+                const statusEl = item.querySelector('div:last-child');
+                if (integrations[key]) {
+                    item.classList.remove('disconnected');
+                    item.classList.add('connected');
+                    statusEl.textContent = '已连接';
+                    statusEl.style.color = '#4ade80';
+                } else {
+                    item.classList.remove('connected');
+                    item.classList.add('disconnected');
+                    statusEl.textContent = '未连接';
+                    statusEl.style.color = '#f87171';
+                }
+            });
+        }
+
+        async function loadDashboard() {
+            try {
+                const workloadRes = await fetch('/api/workload?range=7d');
+                const workloadJson = await workloadRes.json();
+                if (workloadJson.success) {
+                    const report = workloadJson.data;
+                    document.getElementById('avgSaturation').textContent = `${report.summary.averageSaturation}%`;
+                    document.getElementById('activeMembers').textContent = report.team.length;
+                    renderHeatmap(report.team);
+                }
+            } catch (error) {
+                console.error('加载工作饱和度失败:', error);
+            }
+
+            try {
+                const integrationsRes = await fetch('/api/integrations');
+                const integrationsJson = await integrationsRes.json();
+                if (integrationsJson.success) {
+                    updateIntegrations(integrationsJson.data);
+                }
+            } catch (error) {
+                console.error('加载集成状态失败:', error);
+            }
+        }
+
+        loadDashboard();
         
         // 更新时间
         setInterval(() => {

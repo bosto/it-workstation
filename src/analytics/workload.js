@@ -103,7 +103,7 @@ class WorkloadAnalyzer {
     
     return {
       totalMembers: results.length,
-      overloadCount: levels.overload || 0 + levels.critical || 0,
+      overloadCount: (levels.overload || 0) + (levels.critical || 0),
       lightCount: levels.light || 0,
       averageSaturation: Math.round(avgSaturation),
       status: avgSaturation > 80 ? 'warning' : avgSaturation > 60 ? 'normal' : 'low'
