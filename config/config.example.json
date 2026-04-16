@@ -22,6 +22,11 @@
   "openai": {
     "apiKey": "sk-your-openai-key"
   },
+  "llm": {
+    "baseUrl": "https://api.openai.com/v1",
+    "apiKey": "sk-your-openai-key",
+    "model": "gpt-4o-mini"
+  },
   "team": {
     "members": [
       {"name": "张三", "github": "zhangsan", "jira": "zhangsan@company.com"},

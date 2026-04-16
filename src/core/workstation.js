@@ -8,12 +8,12 @@ const JiraModule = require('../modules/jira');
 const ConfluenceModule = require('../modules/confluence');
 const FigmaModule = require('../modules/figma');
 const WorkloadAnalyzer = require('../analytics/workload');
-const config = require('../config/config.json');
+const config = require('../../config/config.json');
 
 class Workstation {
   constructor() {
-    this.github = new GitHubModule(config.github);
-    this.jira = new JiraModule(config.jira);
+    this.github = new GitHubModule({ ...config.github, team: config.team?.members || [] });
+    this.jira = new JiraModule({ ...config.jira, team: config.team?.members || [] });
     this.confluence = new ConfluenceModule(config.confluence);
     this.figma = new FigmaModule(config.figma);
     this.workload = new WorkloadAnalyzer();

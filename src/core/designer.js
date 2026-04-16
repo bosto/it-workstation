@@ -5,16 +5,28 @@
 
 const fs = require('fs');
 const path = require('path');
+const LLMClient = require('../llm/client');
+const config = require('../../config/config.json');
 
 class Designer {
   constructor() {
     this.templatesDir = path.join(__dirname, '../../templates');
+    this.llm = new LLMClient(config.llm || { apiKey: config.openai?.apiKey });
   }
 
   /**
    * 创建技术方案
    */
   async createDesign(feature, options = {}) {
+    const useLLM = options.useLLM !== false && this.llm.status().enabled;
+    if (useLLM) {
+      const llmDesign = await this.generateDesignWithLLM(feature, options);
+      if (llmDesign) {
+        llmDesign.diagrams = this.generateDiagrams(llmDesign.architecture);
+        return llmDesign;
+      }
+    }
+
     const design = {
       feature,
       overview: await this.generateOverview(feature),
@@ -29,6 +41,64 @@ class Designer {
     design.diagrams = this.generateDiagrams(design.architecture);
     
     return design;
+  }
+
+  async generateDesignWithLLM(feature, options = {}) {
+    try {
+      const prompt = [
+        '请为以下功能生成技术方案，输出严格 JSON（不要代码块）。',
+        '要求字段：',
+        '{',
+        '  "overview": { "background": string, "goals": string[], "scope": { "in": string[], "out": string[] } },',
+        '  "architecture": { "pattern": string, "layers"?: { "name": string, "desc": string, "tech": string }[], "services"?: { "name": string, "desc": string, "tech": string }[], "components"?: { "name": string, "desc": string, "tech": string }[] },',
+        '  "techStack": { "frontend"?: string[], "backend"?: string[], "devops"?: string[], "data"?: string[] },',
+        '  "implementation": { "phases": { "phase": string, "duration": string, "tasks": string[] }[] },',
+        '  "risks": { "type": string, "desc": string, "level": string }[],',
+        '  "timeline": { "total": string, "milestones": { "week": number, "milestone": string }[] }',
+        '}',
+        `功能：${feature}`,
+        `架构类型偏好：${options.type || 'standard'}`
+      ].join('\n');
+
+      const result = await this.llm.chat({
+        messages: [
+          { role: 'system', content: '你是资深架构师。只输出 JSON。' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.3,
+        maxTokens: 900
+      });
+
+      const parsed = this.safeJsonParse(result.content);
+      if (!parsed) return null;
+
+      return {
+        feature,
+        overview: parsed.overview || await this.generateOverview(feature),
+        architecture: parsed.architecture || await this.generateArchitecture(feature, options.type),
+        techStack: parsed.techStack || this.recommendTechStack(feature, options),
+        implementation: parsed.implementation || await this.generateImplementationPlan(feature),
+        risks: parsed.risks || this.identifyRisks(feature),
+        timeline: parsed.timeline || this.estimateTimeline(feature)
+      };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  safeJsonParse(text) {
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      const match = text.match(/\{[\s\S]*\}/);
+      if (!match) return null;
+      try {
+        return JSON.parse(match[0]);
+      } catch (innerError) {
+        return null;
+      }
+    }
   }
 
   /**
@@ -174,20 +244,18 @@ class Designer {
   }
 
   generateLayerDiagram(layers) {
-    const layerStr = layers.map((l, i) =
-003e 
-      `${l.name}[${l.name}\\n${l.tech}]`
-    ).join(' --> ');
+    const layerStr = layers.map((l) => `${l.name}[${l.name}\\n${l.tech}]`).join(' --> ');
     
     return `
 graph TD
     User --> ${layers[0].name}
-    ${layers.map((l, i) => 
-      i < layers.length - 1 ? `${l.name} --> ${layers[i+1].name}` : ''
+    ${layers.map((l, i) =>
+      i < layers.length - 1 ? `${l.name} --> ${layers[i + 1].name}` : ''
     ).filter(Boolean).join('\n    ')}
-    
+    ${layerStr ? `\n    %% ${layerStr}` : ''}
+
     style ${layers[0].name} fill:#e1f5fe
-    style ${layers[layers.length-1].name} fill:#f3e5f5
+    style ${layers[layers.length - 1].name} fill:#f3e5f5
     `;
   }
 
